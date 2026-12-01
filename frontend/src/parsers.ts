@@ -188,15 +188,28 @@ function buildProduct(row: string[]): Product {
   // 大小の揺れに備えて小文字で保持する
   const attr1Code = getField(row, COL.ATTR1_CODE).toLowerCase();
   const attr2Code = getField(row, COL.ATTR2_CODE).toLowerCase();
-  let platform: Platform | string = detectPlatform(shortName, code);
+  const setDef = findSetDefinition(code);
+  const isSet = !!setDef && setDef.components.length > 0;
 
-  // Switch 2 判定（商品コード or 商品名から。既存Switchより優先）
-  if (
-    code === "2025122601" ||
-    /switch\s*2|スイッチ\s*[2２]/i.test(name) ||
-    /switch\s*2|スイッチ\s*[2２]/i.test(shortName)
-  ) {
-    platform = "Switch2" as Platform;
+  // 機種の決め方（変更仕様書 v1.1 2-7）：
+  //   セット定義に当たった商品 → 定義に書いた機種（品目・商品コードからは決めない。
+  //     品目は出品しだいで揺れるが、定義の機種は揺れないため）
+  //   当たらない単品 → 今までどおり品目 → 商品コードの順。Switch 2 の名前の判定もここだけ
+  //   どちらでも、電池交換のポケモンは下で「ポケモン（電池交換）」を先にする
+  let platform: Platform | string;
+  if (setDef) {
+    // 定義はコードだけから読む（v1.1 2-6）ので、機種は型で必ずある
+    platform = setDef.platform;
+  } else {
+    platform = detectPlatform(shortName, code);
+    // Switch 2 判定（商品コード or 商品名から。既存Switchより優先）
+    if (
+      code === "2025122601" ||
+      /switch\s*2|スイッチ\s*[2２]/i.test(name) ||
+      /switch\s*2|スイッチ\s*[2２]/i.test(shortName)
+    ) {
+      platform = "Switch2" as Platform;
+    }
   }
 
   // ポケモン電池交換対象 → 特別グループに分類
@@ -212,9 +225,6 @@ function buildProduct(row: string[]): Product {
       : name.length > shortName.length
         ? name
         : shortName || name;
-
-  const setDef = findSetDefinition(code);
-  const isSet = !!setDef && setDef.components.length > 0;
 
   // 電池セットの動的計算:
   //   属性1名の「電池N本」から単三電池の本数を決める。
