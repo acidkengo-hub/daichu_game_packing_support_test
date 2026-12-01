@@ -6,6 +6,7 @@
 
 import { useState, useMemo, useCallback, useRef } from "react";
 import { type SetDefinition, getSetDefinitions } from "./setDefinitions";
+import { renderWithModelHighlight } from "./modelHighlight";
 import { isFlyerAlertEnabled, setFlyerAlertEnabled } from "./shopColors";
 import {
   type FontSizeLevel,
@@ -88,7 +89,7 @@ export default function SettingsScreen({ onClose }: Props) {
       <div className="min-h-screen bg-gray-950 text-gray-100 p-4">
         <div className="max-w-[780px] mx-auto">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-bold min-w-0 break-words">{viewingDef.label}</h2>
+            <h2 className="text-xl font-bold min-w-0 break-words">{renderWithModelHighlight(viewingDef.label)}</h2>
             <button
               onClick={closeDef}
               className="ml-3 shrink-0 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg min-h-[48px]"
@@ -260,7 +261,7 @@ export default function SettingsScreen({ onClose }: Props) {
             >
               <div className="flex items-center justify-between">
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold text-base truncate">{def.label}</p>
+                  <p className="font-bold text-base truncate">{renderWithModelHighlight(def.label)}</p>
                   <p className="text-sm text-gray-400 truncate">
                     <span className="text-gray-300">{def.platform}</span>
                     <span className="mx-2">·</span>

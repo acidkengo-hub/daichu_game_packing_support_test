@@ -233,7 +233,7 @@ const DEFAULT_SETS: SetDefinition[] = [
     { name: "AVケーブル(PS系)", qty: 1 }, { name: "メガネケーブル", qty: 1 },
     { name: "ACアダプタ(PS2薄型)", qty: 1 },
   ]},
-  { id: "merukarips2howaitoju", label: "PS2薄型70000 すぐ遊べる(白/メルカリ専売)", platform: "PS2", codes: ["merukarips2howaitoju"], prefixes: [], components: [
+  { id: "merukarips2howaitoju", label: "PS2薄型70000 すぐ遊べる(白/メモカなし/メルカリ専売)", platform: "PS2", codes: ["merukarips2howaitoju"], prefixes: [], components: [
     { name: "PS2本体(薄型/70000・ホワイト)", qty: 1 }, { name: "DUALSHOCK2", qty: 1 },
     { name: "AVケーブル(PS系)", qty: 1 }, { name: "メガネケーブル", qty: 1 },
     { name: "ACアダプタ(PS2薄型)", qty: 1 },

@@ -17,6 +17,7 @@
 import type { Order, Product } from "./parsers";
 import { isConsoleBodyName, POKEMON_BATTERY_GROUP } from "./platformDetector";
 import { detectShop, FLYER_ALERT_TEXT } from "./shopColors";
+import { findSetDefinition } from "./setDefinitions";
 
 export const OKINAWA_ALERT_TEXT =
   "✈️ 沖縄県宛：リチウム電池を含む商品（ゲーム機本体・バッテリー等）なら、航空輸送シールを貼りましたか？";
@@ -158,8 +159,10 @@ export function buildOrderAlerts(
   }
 
   // 7. Switch 2 の外箱付き
+  //   中身を外箱付きに切り替える parsers.ts と同じく、当たったセット定義の ID で見る
+  //   （定義にほかのモールのコードを足しても、中身とアラートがずれないように）
   if (
-    products.some((p) => p.code.trim().toLowerCase() === "2025122601" && p.attr1.includes("外箱付")) ||
+    products.some((p) => findSetDefinition(p.code)?.id === "2025122601" && p.attr1.includes("外箱付")) ||
     deferred.has(SWITCH2_BOX_ALERT_TEXT)
   ) {
     add(SWITCH2_BOX_ALERT_TEXT);
