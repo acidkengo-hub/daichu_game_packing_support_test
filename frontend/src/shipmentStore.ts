@@ -101,6 +101,15 @@ export function loadWorkDay(): WorkDay | null {
         session.packingDone = session.packingDone ?? {};
         session.packingSortMode = session.packingSortMode ?? "default";
         session.mgmtNos = session.mgmtNos ?? [];
+        // v1.1 で商品に足した属性1コード（商品画像の出し分けに使う）。公開前に読み込んだ注文には無いので
+        // 空にする（空なら定義の画像を出す。変更仕様書 2-8(3)）。中身が壊れていても読み込みは止めない
+        for (const carrier of ["takkyubin", "nekopos"] as const) {
+          for (const order of session.data?.[carrier]?.orders ?? []) {
+            for (const product of order.products ?? []) {
+              product.attr1Code = product.attr1Code ?? "";
+            }
+          }
+        }
       }
     }
 

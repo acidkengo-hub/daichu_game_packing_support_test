@@ -13,8 +13,10 @@ export function getDriveImageUrl(fileId: string): string {
 
 /**
  * セット画像ファイル名（拡張子なし）→ Google DriveファイルIDのマッピング。
- * ファイル名はセットIDまたはセットIDに近い名前。
- * findSetDefinition でマッチしたセット定義のIDと照合して画像を取得する。
+ * キーはセット定義の ID と同じ名前にする。違ってよいのは記号（- _ 空白）と大文字小文字だけ
+ * （v1.1 2-8(2)。「近い名前」〈_2 や 0001 が付く〉では当たらず、📷 が出ない）。
+ * 2つの定義で同じ画像を使うときは、それぞれの ID で同じファイル ID を登録する（Drive に写しは置かない）。
+ * 属性1コードで出し分ける画像は、下の ATTR_IMAGE_MAP に置く。
  */
 export const IMAGE_MAP: Record<string, string> = {
   "2023081305": "1fnLCuM2q1_ifjP1BatK0ZkOwyhUF-4Ll",
