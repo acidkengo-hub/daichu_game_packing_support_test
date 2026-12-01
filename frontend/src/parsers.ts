@@ -565,7 +565,6 @@ export function parseCSV(file: File): Promise<ParsedData> {
           map: Map<string, { order: Partial<Order>; products: Product[] }>
         ): Order[] => {
           return Array.from(map.values()).map(({ order, products }) => {
-            const finalProducts = products;
             return {
               mgmtNo: order.mgmtNo!,
               shopName: order.shopName ?? "",
@@ -576,8 +575,8 @@ export function parseCSV(file: File): Promise<ParsedData> {
               recipientTel: order.recipientTel ?? "",
               deliveryDate: order.deliveryDate ?? "",
               shopOrderNo: order.shopOrderNo ?? "",
-              products: finalProducts,
-              totalItems: finalProducts.reduce((sum, p) => sum + p.qty, 0),
+              products,
+              totalItems: products.reduce((sum, p) => sum + p.qty, 0),
             };
           });
         };

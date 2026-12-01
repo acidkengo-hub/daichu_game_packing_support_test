@@ -7,9 +7,11 @@
 // 同じ文は注文に1回だけ（本体 4-5(2)）。
 //
 // 画面（App.tsx）から切り出したのは、作り物の注文で並び順と換装パックの文言を確かめるため。
-// 判定は商品に保存された値（機種・同梱物・商品名・属性1・商品コード）からその場で行う。
-// 新しい版を公開する前に読み込んだ注文（iPad に保存されている）でも同じように出すため、
-// 商品に新しい項目は足していない。
+// 判定は商品に保存された値（機種・同梱物・商品名・属性1・商品コード）からその場で行い、
+// 商品に新しい項目は足していない（足すと、公開前に読み込んで iPad に残っている注文で値が無く、
+// 黙ってアラートが出ないおそれがあるため）。
+// ただし、公開前に読み込んだ注文の「中身」は古いまま（変更仕様書 5章 #40）。たとえば Wii 同時購入
+// キャンペーンのおまけソフトの商品とその文は、その注文が残っているあいだは出る（公開はその日の梱包の後）。
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 import type { Order, Product } from "./parsers";
@@ -65,7 +67,10 @@ export const KANSOU_PACKS: Record<string, KansouPack> = {
 
 /** 換装パックなら、その定義を返す */
 export function findKansouPack(code: string): KansouPack | undefined {
-  return KANSOU_PACKS[code.trim().toLowerCase()];
+  // 自分で持つキーだけを見る（"constructor" などのコードを換装パックと取り違えないため）。
+  // Object.hasOwn は古い iPad の Safari（15.4 より前）に無いので使わない
+  const key = code.trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(KANSOU_PACKS, key) ? KANSOU_PACKS[key] : undefined;
 }
 
 /**
@@ -116,15 +121,29 @@ export function buildOrderAlerts(
   if (shop.needsFlyer && flyerEnabled && flyerNeeded) add(FLYER_ALERT_TEXT);
 
   // 3. セット定義の梱包時アラート（訳あり品を含む）
-  for (const p of products) for (const a of p.packingAlerts) add(a);
+  //   4・5・7 の文と同じ文は、ここでは出さずに取っておき、それぞれの順番で出す。
+  //   DS・3DS の定義の多くが梱包時アラートにタッチペンの文を持つため、そのままだと 4 が 3 の中に並ぶ。
+  //   公開前に読み込んだ注文は、ポケモン・Switch2 の文も梱包時アラートに持っている
+  const LATER = [TOUCH_PEN_BODY_TEXT, TOUCH_PEN_GAMEPAD_TEXT, POKEMON_BATTERY_ALERT_TEXT, SWITCH2_BOX_ALERT_TEXT];
+  const deferred = new Set<string>();
+  for (const p of products) {
+    for (const a of p.packingAlerts) {
+      if (LATER.includes(a)) deferred.add(a);
+      else add(a);
+    }
+  }
 
-  // 4. タッチペン（DS・3DS の本体、WiiU のゲームパッド）
+  // 4. タッチペン（DS・3DS の本体、WiiU のゲームパッド）。取っておいた文もここで出す
   for (const p of products) {
     if (p.needsTouchPen) add(p.platform === "WiiU" ? TOUCH_PEN_GAMEPAD_TEXT : TOUCH_PEN_BODY_TEXT);
   }
+  if (deferred.has(TOUCH_PEN_BODY_TEXT)) add(TOUCH_PEN_BODY_TEXT);
+  if (deferred.has(TOUCH_PEN_GAMEPAD_TEXT)) add(TOUCH_PEN_GAMEPAD_TEXT);
 
   // 5. ポケモン電池交換
-  if (products.some((p) => p.platform === POKEMON_BATTERY_GROUP)) add(POKEMON_BATTERY_ALERT_TEXT);
+  if (products.some((p) => p.platform === POKEMON_BATTERY_GROUP) || deferred.has(POKEMON_BATTERY_ALERT_TEXT)) {
+    add(POKEMON_BATTERY_ALERT_TEXT);
+  }
 
   // 6. 換装パック。注文にあれば、どちらかの文を必ず出す（2-5(2)）
   //   「本体と同じ注文」＝換装パック以外の商品で、同じ機種（定義の機種。品目の文字では見ない）の本体を含むもの。
@@ -139,7 +158,10 @@ export function buildOrderAlerts(
   }
 
   // 7. Switch 2 の外箱付き
-  if (products.some((p) => p.code.trim().toLowerCase() === "2025122601" && p.attr1.includes("外箱付"))) {
+  if (
+    products.some((p) => p.code.trim().toLowerCase() === "2025122601" && p.attr1.includes("外箱付")) ||
+    deferred.has(SWITCH2_BOX_ALERT_TEXT)
+  ) {
     add(SWITCH2_BOX_ALERT_TEXT);
   }
 
