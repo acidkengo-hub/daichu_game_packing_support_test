@@ -80,7 +80,7 @@ type Phase =
 // ============================================================
 
 // split + regex のマッチ判定を正確に行うバージョン
-function renderWithModelHighlight(text: string): React.ReactNode {
+function renderWithModelHighlight(text: string, dim = false): React.ReactNode {
   const result: React.ReactNode[] = [];
   let lastIndex = 0;
   const regex = /(SCPH-\d{4,5}[A-Z]?|CECH[A-Z]\d{2,3}|CECH-\d{4,5}[A-Z]?|CUH-\d{4,5}[A-Z]?|CFI-\d{4,5}[A-Z]?\d{0,2}|CFH-\d{4,5}[A-Z]?\d{0,2})/gi;
@@ -93,7 +93,8 @@ function renderWithModelHighlight(text: string): React.ReactNode {
     }
     // ハイライトされた型番
     result.push(
-      <span key={match.index} className="bg-yellow-400 text-gray-900 font-bold px-1 mx-0.5 rounded text-sm">
+      // dim：チェック済みの項目では薄くする（済んだ型番が、まだの型番と同じように目を引かないように）
+      <span key={match.index} className={`bg-yellow-400 text-gray-900 font-bold px-1 mx-0.5 rounded text-sm${dim ? " opacity-40" : ""}`}>
         {match[0]}
       </span>
     );
@@ -1813,7 +1814,7 @@ export default function App() {
                         </div>
                         <span className={`flex-1 text-sm ${checked ? "line-through text-amber-700" : "text-amber-300"}`}>
                           {/* 型番はアラートの文の中でも強調する（v1.1 2-4） */}
-                          ⚠️ {renderWithModelHighlight(item.label)}
+                          ⚠️ {renderWithModelHighlight(item.label, checked)}
                         </span>
                       </button>
                     );
@@ -1889,7 +1890,7 @@ export default function App() {
                           </div>
                           <span className={`flex-1 break-words ${checked ? "line-through text-gray-600" : "text-gray-200"}`}>
                             {/* 同梱物の名前（PS5本体(CFI-1000A) など）の型番も強調する（v1.1 2-4。取り違え防止） */}
-                            {renderWithModelHighlight(item.label)}
+                            {renderWithModelHighlight(item.label, checked)}
                           </span>
                           {item.total && (
                             <span className={`shrink-0 text-sm font-bold px-2 py-0.5 rounded ${
