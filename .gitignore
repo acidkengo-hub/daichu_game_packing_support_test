@@ -24,6 +24,8 @@ docs/引き継ぎ/
 
 # 開発規則 4-7
 .claude/settings.local.json
+# 仕様書の編集に確認画面を出す設定（手元だけ。リポジトリが公開のため）
+.claude/settings.json
 samples/
 .review/
 .env
