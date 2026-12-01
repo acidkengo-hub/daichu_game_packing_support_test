@@ -21,7 +21,7 @@ export type SetComponent = {
 };
 
 export type SetDefinition = {
-  id: string;                  // 安定した識別子（設定画面・CRUD用）
+  id: string;                  // 安定した識別子。商品画像の名前（imageMapping.ts）と、parsers.ts の定義ごとの分岐（switcheldocset・2025122601 など）に使うので変えない
   label: string;
   platform: SetPlatform;       // 機種。当たった商品の機種は品目・商品コードではなくこれで決める（v1.1 2-7）
   codes: string[];            // 完全一致する商品コード（複数モールの別コードを格納）

@@ -4,7 +4,7 @@
 // セット定義は見るだけ。追加・編集・削除・リセットは v1.1 で無くした（変更仕様書 2-6。定義はコードだけが正）
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useRef } from "react";
 import { type SetDefinition, getSetDefinitions } from "./setDefinitions";
 import { isFlyerAlertEnabled, setFlyerAlertEnabled } from "./shopColors";
 import {
@@ -34,6 +34,19 @@ export default function SettingsScreen({ onClose }: Props) {
   const [definitions] = useState<SetDefinition[]>(getSetDefinitions);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewingDef, setViewingDef] = useState<SetDefinition | null>(null);
+  // 一覧の下の方から中身を開くと、前のスクロール位置のまま表示されて見出しと「‹ 一覧へ」が
+  // 画面の外に出るため、開くときは先頭へ、戻るときは一覧の元の位置へ戻す
+  const listScrollY = useRef(0);
+  const openDef = useCallback((def: SetDefinition) => {
+    listScrollY.current = window.scrollY;
+    setViewingDef(def);
+    window.scrollTo(0, 0);
+  }, []);
+  const closeDef = useCallback(() => {
+    setViewingDef(null);
+    // 一覧が描き直されてから戻す
+    requestAnimationFrame(() => window.scrollTo(0, listScrollY.current));
+  }, []);
   const [flyerAlert, setFlyerAlert] = useState<boolean>(isFlyerAlertEnabled);
   const [fontSize, setFontSize] = useState<FontSizeLevel>(getFontSize);
 
@@ -77,7 +90,7 @@ export default function SettingsScreen({ onClose }: Props) {
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-xl font-bold min-w-0 break-words">{viewingDef.label}</h2>
             <button
-              onClick={() => setViewingDef(null)}
+              onClick={closeDef}
               className="ml-3 shrink-0 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg min-h-[48px]"
             >
               ‹ 一覧へ
@@ -241,7 +254,7 @@ export default function SettingsScreen({ onClose }: Props) {
           {filtered.map((def) => (
             <button
               key={def.id}
-              onClick={() => setViewingDef(def)}
+              onClick={() => openDef(def)}
               className="w-full text-left bg-gray-900 hover:bg-gray-800 border border-gray-800 
                          rounded-xl p-4 transition-colors min-h-[64px]"
             >
