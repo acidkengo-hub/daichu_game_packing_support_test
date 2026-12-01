@@ -191,41 +191,91 @@ export const IMAGE_MAP: Record<string, string> = {
   "wiiuhandlemc8": "1QX4XWw8bbtEHAuz9NkytaNvxaNKZ008S",
   "wiiupresuguset": "1Wz2janlkO_Ic1jLxBhCcEF8bppmD6ZqT",
   "wiiusabpcon2": "1-paJVXDAI3n6aDcnH40gM7h6J8-u1zOM",
+  // === v1.1（2026-12-01）で足した定義の画像（変更仕様書 2-8(1)。辻川さんが選んだ楽天の1枚目・出品の画像） ===
+  "2025122601": "1kfgip4mss7CSkm6eOuORWl0aWg1fKAzL",
+  "2679-003352": "1PALJOkDPIyKh3-Kv8oF9o_uXdIBMhUpG",
+  "2679-004185": "1PALJOkDPIyKh3-Kv8oF9o_uXdIBMhUpG", // 2679-003352 と同じ画像（楽天の商品ページと同じ。箱は写っていない）
+  "3dscolor8wakeari": "1dPoIwUBKwdB6zgFUW9x95EY95uvC8vCD",
+  "amazon9060": "1OlRITbWAqq6vq0Ky-F4R6YuGM3IVhYBI",
+  "amazon9129": "1g1a-c6reqvTbHqZlBnLtTBWiam335V9i",
+  "duals3202101": "1-Bvai5UyBZkPa2eZcezQWQxI6L0-3eR_",
+  "dualsenseusbset": "1Bk7ED2pUv1F-OQH0Om_BTo5GyPYd5Urq",
+  "dualshock45colornew": "1silbUdquDBWTJsvO4GdC-7E8S5-Gf2Sm",
+  "mcpsmcps2set-new": "1YKrdh3J5-3tfqKc8J4x4qwm3an9ZJzt8",
+  "mercari001": "168ikPZFNeL_dx1FQYoCbJqHr2Ix6JmaA",
+  "mercari007": "1Ow5ZzTWru6nIDXNfp0zPjbKGIM3FaOfq",
+  "mercari008": "1Dx5DBmpvClLEJTGI8xNd62c5yEVGeoNL",
+  "merukari1001": "1kwByZotbhTC0Jxxu0hAFmY8l0VbjimDo",
+  "merukari2": "1Rzeup5745KvYA_0ZQaoVehJ0Rrh0Bqbq",
+  "merukarips2howaitoju": "1ziSvZizphMoGOBcsWnThmvTumNDYP8kQ",
+  "new3dsllwakeari": "11X461_ERwzoWpn8y4iR6JpqzGNhkZTgQ",
+  "ps270-773g2": "12VgpkaX7MFyKSohT-l8SpO5RU_6J5nSe",
+  "ps2ususugugokan": "18zEFJJT0ei_qVmvRh850bYyaTssNhdkw",
+  "ps340hont21301": "1wHt6giSpJHX715dMbFj5rY-wz9VJZWkm",
+  "switcheldocset": "1TRR9614ItgPctw9cyPNT6m2AqBminYCI",
+  "switchlite5color": "1WlCHPmRvgVpwu5giegbrG6UllAaqZPR_",
+  "switchlitejyunsei": "1orioLxWiPRwIha2b4A8fS0I8PPcByNlD",
+  "switchliteshinki": "1bntpwg5USorUv85VRdptI9SAxyhgzu2T",
+  "wiihdmihenkanki": "1yFO3u7skvmrSgvO0fFOLAQUCLrS_zrf4",
+  "wiikanpinset0001": "1chOpFzV-YW8wtER7a34VK6RzsvtYg0LP",
+  // === 頭の一致をやめても今と同じ画像が出るよう、自分の ID で登録し直した2件（2-8(2)）===
+  "ps210-390001_2": "1R6VbUjUr5s2y0fmuSjqPN_Lgijy9xSKK", // ps210-390001 と同じ画像
+  "ps4projyunsei002": "1xtW_bfYD8bkrkQVBkoJf45WFHU-QGT7o", // ps4projyunsei（ps4_pro_jyunsei）と同じ画像
 };
 
 /**
- * 文字列を正規化: 小文字化、アンダースコア/ハイフン/スペース除去、末尾ゼロ除去。
- * "wii_4p_mariopartyset" と "wii4pmariopartyset" を同一視するため。
+ * 属性1コードで出し分ける画像（変更仕様書 2-8(3)）。〈定義の ID〉→〈属性1コード（小文字）〉→ Drive のファイル ID。
+ * Drive のファイル名は `〈定義の ID〉_〈属性1コード〉`。当たらないときは定義の画像を出す。
  */
-function normalizeKey(s: string): string {
-  return s.toLowerCase().replace(/[-_ ]/g, "").replace(/0+$/, "");
+export const ATTR_IMAGE_MAP: Record<string, Record<string, string>> = {
+  "ps340hont21301": {
+    "ps3cbcw3": "1v8yu00CV4WGvexuk-ehpnvFVy5olUtBX",
+  },
+  "switcheldocset": {
+    "eldoconly": "1CRA7tp-HObdFwjMNLuxiSw3EnZXuiHTM",
+  },
+  "wiikanpinset0001": {
+    "wiikank1": "1dZvxO_7mcmRfdvKOkF1CLswBdOwGCgdw",
+  },
+};
+
+
+/** 自分で持つキーだけを見る（"constructor" などで取り違えないため。Object.hasOwn は古い Safari に無い） */
+function own<T>(map: Record<string, T>, key: string): T | undefined {
+  return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
 }
 
 /**
- * セット定義IDから画像URLを検索。
- * 正規化マッチ（アンダースコア/ハイフン/大文字小文字の差を吸収）で照合。
+ * 文字列を正規化: 小文字化、アンダースコア/ハイフン/スペース除去。
+ * "wii_4p_mariopartyset" と "wii4pmariopartyset" を同一視するため。
+ * v1.1 から末尾の 0 は消さない（merukari1000 と merukari1 を同じとみなさないため。2-8(2)）
  */
-export function getSetImageUrl(setId: string): string | null {
-  // Phase 1: 完全一致
-  if (IMAGE_MAP[setId]) {
-    return getDriveImageUrl(IMAGE_MAP[setId]);
+function normalizeKey(s: string): string {
+  return s.toLowerCase().replace(/[-_ ]/g, "");
+}
+
+/**
+ * セット定義の ID（と、その商品の行の属性1コード）から画像の URL を決める。
+ *   1. 属性の画像（ATTR_IMAGE_MAP。属性1コードを小文字にそろえて完全一致）
+ *   2. 定義の ID と完全一致する画像
+ *   3. 記号（- _ 空白）と大文字小文字の違いだけを同じとみなす一致
+ * 名前の頭が一致するだけの画像には当てない（別の商品の画像が出ていたため。v1.1 2-8(2)）。
+ * 当たらなければ null（📷 を出さない）。
+ */
+export function getSetImageUrl(setId: string, attr1Code = ""): string | null {
+  const byAttr = own(ATTR_IMAGE_MAP, setId);
+  const attrKey = attr1Code.trim().toLowerCase();
+  if (byAttr && attrKey) {
+    const fileId = own(byAttr, attrKey);
+    if (fileId) return getDriveImageUrl(fileId);
   }
 
-  // Phase 2: 正規化マッチ
+  const exact = own(IMAGE_MAP, setId);
+  if (exact) return getDriveImageUrl(exact);
+
   const normId = normalizeKey(setId);
   for (const [key, fileId] of Object.entries(IMAGE_MAP)) {
-    if (normalizeKey(key) === normId) {
-      return getDriveImageUrl(fileId);
-    }
+    if (normalizeKey(key) === normId) return getDriveImageUrl(fileId);
   }
-
-  // Phase 3: 部分一致（片方がもう片方で始まる場合）
-  for (const [key, fileId] of Object.entries(IMAGE_MAP)) {
-    const normKey = normalizeKey(key);
-    if (normKey.startsWith(normId) || normId.startsWith(normKey)) {
-      return getDriveImageUrl(fileId);
-    }
-  }
-
   return null;
 }

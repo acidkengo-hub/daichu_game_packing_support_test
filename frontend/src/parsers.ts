@@ -19,6 +19,9 @@ export type Product = {
   name: string;          // 商品名 (col 15)
   shortName: string;     // 品目 (col 41)
   attr1: string;         // 属性１名 (col 18)
+  /** 属性１コード (col 17)。小文字にそろえる。商品画像を属性で出し分けるのに使う（v1.1 2-8(3)）。
+   *  v1.1 で足したので、iPad に保存済みの注文には無い（読むときは ?? "" で補う） */
+  attr1Code?: string;
   /**
    * 属性グループ１名 (col 16)。「カラー」「セット内容」「容量」など選択肢の見出し。
    * CSVに値がない場合や、おまけ商品など合成したProductでは undefined になる。
@@ -363,6 +366,7 @@ function buildProduct(row: string[]): Product {
     name,
     shortName: displayName,
     attr1,
+    attr1Code,
     attr1Group: getField(row, COL.ATTR1_GROUP),
     attr2: getField(row, COL.ATTR2_NAME),
     qty: getNumField(row, COL.QTY),

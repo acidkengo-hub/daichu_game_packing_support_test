@@ -1832,7 +1832,8 @@ export default function App() {
                     <div className="flex items-center gap-2 shrink-0">
                       {(() => {
                         const setDef = findSetDefinition(product.code);
-                        const imgUrl = setDef ? getSetImageUrl(setDef.id) : null;
+                        // 属性1コードで画像を出し分ける（v1.1 2-8(3)）。保存済みの古い注文には無いので "" で補い、定義の画像を出す
+                        const imgUrl = setDef ? getSetImageUrl(setDef.id, product.attr1Code ?? "") : null;
                         return imgUrl ? (
                           <button
                             onClick={() => setImageModalUrl(imgUrl)}
