@@ -74,7 +74,9 @@ type Phase =
 
 // ============================================================
 // 型番ハイライト
-// PS2/PS3/PS4/PS5の型番をテキストから検出し、強調表示するJSXを返す
+// PS2/PS3/PS4/PS5の型番をテキストから検出し、強調表示するJSXを返す。
+// 使う所：ピッキングの部品名、梱包画面の商品名の見出し・チェック項目・確認のアラート（v1.1 2-4）。
+// RPGモードの画面には使わない（2-4）
 // ============================================================
 
 // split + regex のマッチ判定を正確に行うバージョン
@@ -1810,7 +1812,8 @@ export default function App() {
                           {checked && <span className="text-white text-xs">✓</span>}
                         </div>
                         <span className={`flex-1 text-sm ${checked ? "line-through text-amber-700" : "text-amber-300"}`}>
-                          ⚠️ {item.label}
+                          {/* 型番はアラートの文の中でも強調する（v1.1 2-4） */}
+                          ⚠️ {renderWithModelHighlight(item.label)}
                         </span>
                       </button>
                     );
@@ -1885,7 +1888,8 @@ export default function App() {
                             {checked && <span className="text-white text-xs">✓</span>}
                           </div>
                           <span className={`flex-1 break-words ${checked ? "line-through text-gray-600" : "text-gray-200"}`}>
-                            {item.label}
+                            {/* 同梱物の名前（PS5本体(CFI-1000A) など）の型番も強調する（v1.1 2-4。取り違え防止） */}
+                            {renderWithModelHighlight(item.label)}
                           </span>
                           {item.total && (
                             <span className={`shrink-0 text-sm font-bold px-2 py-0.5 rounded ${
