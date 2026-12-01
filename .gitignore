@@ -15,6 +15,10 @@ PRD_*.md
 docs/specs/
 docs/spec-history/
 
+# 本体づくりの判断記入表（社内の仕組みと未修正の不具合を含む）と、文書用の字体
+docs/本体づくり/
+assets/
+
 # 開発規則 4-7
 .claude/settings.local.json
 samples/
