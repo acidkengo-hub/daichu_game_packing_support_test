@@ -5,7 +5,8 @@
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 import Papa from "papaparse";
-import { detectPlatform, comparePlatform, isPokemonBatteryProduct, POKEMON_BATTERY_GROUP, isWiiCampaignProduct, calcWiiCampaignBonus, WII_CAMPAIGN_BONUS_NAME, WII_CAMPAIGN_BONUS_CODE, needsTouchPenCheck, isFlyerTargetProduct, type Platform } from "./platformDetector";
+import { detectPlatform, comparePlatform, isPokemonBatteryProduct, POKEMON_BATTERY_GROUP, needsTouchPenCheck, isFlyerTargetProduct, type Platform } from "./platformDetector";
+import { detectShop } from "./shopColors";
 import { findSetDefinition, type SetComponent } from "./setDefinitions";
 
 // ============================================================
@@ -176,6 +177,9 @@ const WII_BATTERY_CODES = [
 // Product 構築（セット定義照合含む）
 // ============================================================
 
+/** メルカリではおまけソフトを付けない PSP すぐ遊べるセット（v1.1 2-2。PSP-2000・PSP-3000） */
+const MERCARI_NO_OMAKE_SET_IDS = ["psp2000hontai", "psp3000-hontai"];
+
 function buildProduct(row: string[]): Product {
   const code = getField(row, COL.PRODUCT_CODE);
   const rawShortName = getField(row, COL.SHORT_NAME);
@@ -261,6 +265,22 @@ function buildProduct(row: string[]): Product {
     );
   }
 
+  // メルカリの PSP すぐ遊べるセットは、おまけソフトを付けない（v1.1 2-2。現場の報告 H2）。
+  // 「ランダム」で2本にしたあとでも外す（メルカリなら0本）。モールの判定は梱包画面の枠の色と同じ detectShop
+  if (
+    setDef &&
+    MERCARI_NO_OMAKE_SET_IDS.includes(setDef.id) &&
+    detectShop(getField(row, COL.SHOP_NAME)).key === "mercari"
+  ) {
+    components = components.filter((c) => c.name !== "おまけソフト(PSP)");
+  }
+
+  // 有機EL のドックセット：属性1コードがちょうど eldoconly（ドックのみ）ならドックだけ（v1.1 2-1-9）。
+  // 完全一致で見る（eldoconly2 などはドック+アクセサリセット＝定義のまま）
+  if (setDef && setDef.id === "switcheldocset" && attr1Code === "eldoconly") {
+    components = [{ name: "Switchドック(有機EL)", qty: 1 }];
+  }
+
   // Switch 2 の構成切替: 属性1で3パターンに分岐する
   //   「本体のみ」    → 本体1点のみ
   //   「外箱付き」    → 外箱 + 純正ACアダプター込みの完全版
@@ -323,15 +343,9 @@ function buildProduct(row: string[]): Product {
     }
   }
 
-  // ポケモン用梱包アラート
+  // セット定義の梱包時アラートだけを持つ。ポケモン電池交換・換装パック・Switch2 の外箱付きなど、
+  // ほかの確認は orderAlerts.ts が注文ごとに決まった順で足す（v1.1 2-5(3)）
   const alerts = setDef?.packingAlerts ? [...setDef.packingAlerts] : [];
-  if (isPokemon) {
-    alerts.push("ポケモンソフトは電池交換を行いましたか？");
-  }
-  // Switch 2 外箱付きの注意喚起
-  if (setDef && setDef.id === "2025122601" && attr1.includes("外箱付")) {
-    alerts.push("外箱はマリオカート版の場合がありますが中身は通常版です");
-  }
 
   // --- タッチペン確認 / チラシ対象の判定 ---
   // セット商品なら同梱物名、単品なら商品名・品目で判定する。
@@ -543,59 +557,15 @@ export function parseCSV(file: File): Promise<ParsedData> {
           }
         }
 
-        // --- Wii同時購入キャンペーンの適用 ---
-        // 商品名に「同時購入キャンペーン対象商品」を含む商品の合計点数に応じて
-        // おまけソフトを付与する（2点→1枚、3点→2枚…＝点数−1）。
-        // 注文単位の判定なので、商品単位の buildProduct ではなくここで行う。
-        //
-        // ★おまけソフトは「独立した商品」として追加する。
-        //   既存商品の setComponents に足すと、梱包チェックリスト・ピッキング集計が
-        //   comp.qty × product.qty で個数を計算するため、
-        //   数量2以上の商品に付けると枚数が倍化してしまう（実際に発生した不具合）。
-        //   qty:1 の専用商品にすれば掛け算の影響を受けない。
-        const applyWiiCampaign = (products: Product[]): Product[] => {
-          // 二重付与を防ぐ（同じCSVを読み直した場合など）
-          if (products.some((p) => p.code === WII_CAMPAIGN_BONUS_CODE)) {
-            return products;
-          }
-
-          const campaignProducts = products.filter((p) => isWiiCampaignProduct(p.name));
-          const campaignQty = campaignProducts.reduce((sum, p) => sum + p.qty, 0);
-          const bonusQty = calcWiiCampaignBonus(campaignQty);
-
-          if (bonusQty <= 0) return products;
-
-          const bonusProduct: Product = {
-            code: WII_CAMPAIGN_BONUS_CODE,
-            skuCode: WII_CAMPAIGN_BONUS_CODE,
-            name: WII_CAMPAIGN_BONUS_NAME,
-            shortName: `${WII_CAMPAIGN_BONUS_NAME} ×${bonusQty}`,
-            attr1: "",
-            attr2: "",
-            qty: 1, // ★必ず1。個数は setComponents 側で表現する
-            platform: "Wii" as Platform,
-            isSet: true,
-            setComponents: [{ name: WII_CAMPAIGN_BONUS_NAME, qty: bonusQty }],
-            packingAlerts: [
-              `同時購入キャンペーン対象が${campaignQty}点です。おまけソフトを${bonusQty}枚同梱してください`,
-            ],
-            // おまけソフト自体は本体ではないので、両フラグとも false
-            needsTouchPen: false,
-            isFlyerTarget: false,
-          };
-
-          console.log(
-            `[parsers] Wii同時購入キャンペーン適用: 対象${campaignQty}点 → おまけソフト${bonusQty}枚`
-          );
-          return [...products, bonusProduct];
-        };
+        // Wii 同時購入キャンペーン（おまけソフトを足す）は、キャンペーンが終わったので外した（v1.1 2-3）。
+        // 商品名に印が残っていても、注文日を見ずに一律に足さない
 
         // --- Order オブジェクト生成 ---
         const buildOrders = (
           map: Map<string, { order: Partial<Order>; products: Product[] }>
         ): Order[] => {
           return Array.from(map.values()).map(({ order, products }) => {
-            const finalProducts = applyWiiCampaign(products);
+            const finalProducts = products;
             return {
               mgmtNo: order.mgmtNo!,
               shopName: order.shopName ?? "",

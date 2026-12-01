@@ -9,7 +9,8 @@ import { parseCSV, type ParsedData, type CarrierData, type PickingItem, type Ord
 import { type Platform, PLATFORMS, POKEMON_BATTERY_GROUP } from "./platformDetector";
 import { findSetDefinition } from "./setDefinitions";
 import { getSetImageUrl } from "./imageMapping";
-import { detectShop, isFlyerAlertEnabled, FLYER_ALERT_TEXT } from "./shopColors";
+import { detectShop, isFlyerAlertEnabled } from "./shopColors";
+import { buildOrderAlerts, isOkinawaOrder } from "./orderAlerts";
 import { initFontSize } from "./uiSettings";
 import WorkerSelectScreen from "./WorkerSelectScreen";
 import WorkMenuSheet from "./WorkMenuSheet";
@@ -1513,7 +1514,7 @@ export default function App() {
     </div>
   ) : null;
 
-  if (phase === "packing" && carrierData && currentOrder) {
+  if (phase === "packing" && carrierData && currentOrder && selectedCarrier) {
     const mgmtNo = currentOrder.mgmtNo;
     const orderChecks = packingSetChecked[mgmtNo] || {};
 
@@ -1523,56 +1524,14 @@ export default function App() {
     // 全商品のセットチェックリストを構築
     const allCheckItems: { label: string; key: string; isAlert?: boolean; index?: number; total?: number }[] = [];
 
-    // 沖縄県宛のリチウム電池シール（2026-11-03 現場の要望）。
-    // リチウム電池を含む商品（ゲーム機本体・バッテリー等）を沖縄県に送るときは、
-    // 航空輸送のシールを貼らないと船便になり、届くのが遅れる。
-    // どの商品にリチウム電池が入っているかをツールが判定すると、外したときに
-    // 貼り忘れにつながるため、沖縄県宛なら商品に関わらず毎回出す（宅急便・ネコポスとも）。
-    // 住所の書き方が揺れても拾えるよう、郵便番号（沖縄県は 900〜908 番台だけ）でも判定する。
-    const isOkinawa =
-      currentOrder.recipientAddr.trim().startsWith("沖縄") ||
-      currentOrder.recipientPostal.replace(/[^0-9]/g, "").startsWith("90");
-    if (isOkinawa) {
-      const okinawaAlert =
-        "✈️ 沖縄県宛：リチウム電池を含む商品（ゲーム機本体・バッテリー等）なら、航空輸送シールを貼りましたか？";
-      allCheckItems.push({ label: okinawaAlert, key: `alert_${okinawaAlert}`, isAlert: true });
-    }
+    // 沖縄県宛は住所を赤く太字にする（アラートと同じ判定。orderAlerts.ts）。
+    //   リチウム電池を含む商品の航空輸送シールの貼り忘れを防ぐため、商品に関わらず毎回出す（2026-11-03 現場の要望）
+    const isOkinawa = isOkinawaOrder(currentOrder);
 
-    // チラシ同梱アラート（楽天・ヤフショのみ、設定でON時）
-    //   ヤマト宅急便 → 商品によらず常に表示
-    //   ヤマトネコポス → 本体を含む商品 or PSPオリジナルバッテリーがある場合のみ表示
-    //                   （ソフト単品・ケーブル単品などにはチラシを入れないため）
-    const flyerNeededForOrder =
-      selectedCarrier === "takkyubin" ||
-      currentOrder.products.some((p) => p.isFlyerTarget);
-
-    if (shop.needsFlyer && isFlyerAlertEnabled() && flyerNeededForOrder) {
-      allCheckItems.push({
-        label: FLYER_ALERT_TEXT,
-        key: `alert_${FLYER_ALERT_TEXT}`,
-        isAlert: true,
-      });
-    }
-
-    // 梱包時アラートを収集 → チェック項目として追加
-    for (const product of currentOrder.products) {
-      for (const alert of product.packingAlerts) {
-        const alertKey = `alert_${alert}`;
-        if (!allCheckItems.some((item) => item.key === alertKey)) {
-          allCheckItems.push({ label: alert, key: alertKey, isAlert: true });
-        }
-      }
-      // タッチペン確認: セット商品か単品かを問わず、
-      // 本体（DS/3DS）またはゲームパッド（WiiU）を含む商品で表示する
-      if (product.needsTouchPen) {
-        const tpAlert = product.platform === "WiiU"
-          ? "ゲームパッドにタッチペンは付属していますか？"
-          : "本体にタッチペンは付属していますか？";
-        const tpKey = `alert_${tpAlert}`;
-        if (!allCheckItems.some((item) => item.key === tpKey)) {
-          allCheckItems.push({ label: tpAlert, key: tpKey, isAlert: true });
-        }
-      }
+    // 確認のアラート（沖縄・チラシ・セット定義・タッチペン・ポケモン・換装パック・Switch2）を
+    // 決まった順でチェック項目にする（v1.1 2-5(3)。組み立ては orderAlerts.ts）
+    for (const alert of buildOrderAlerts(currentOrder, selectedCarrier, isFlyerAlertEnabled())) {
+      allCheckItems.push({ label: alert, key: `alert_${alert}`, isAlert: true });
     }
 
     for (let pIdx = 0; pIdx < currentOrder.products.length; pIdx++) {
