@@ -23,6 +23,8 @@ assets/
 # 退避した古い README・CLAUDE.md・引き継ぎの文書
 docs/archive/
 docs/引き継ぎ/
+# 版ごとの作業ファイル（レビューの差分など）の退避先（片付けと合流の手順 3）
+archive/
 
 # 開発規則 4-7
 .claude/settings.local.json
